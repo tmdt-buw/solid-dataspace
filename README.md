@@ -4,6 +4,16 @@ Solid Dataspace brings independent Solid applications together behind one web in
 
 This repository contains orchestration, local development helpers, deployment profiles and coordinated release scripts. Start here to run the complete application environment. Individual application repositories document their standalone builds and APIs.
 
+## Reproduce the City Tours results
+
+With a free loopback port 8080, run this command from the repository root on Linux x86-64 with Bash, Git, Python 3 and a local Docker Engine with Compose 2.24.4 or newer. Run it separately from the quickstart.
+
+```bash
+bash tests/city-tours/reproduce.sh
+```
+
+The [integration test](tests/city-tours/README.md) starts a separate stack and a temporary Solid Pod. It checks private file access and browser sign-in, then uses the published worker to reproduce **22 route summaries from 344 synthetic activities by 30 simulated participants**. A successful run ends with `PASS test and cleanup`. No personal account or registry credentials are required.
+
 ## Local quickstart
 
 Install Docker with Compose **2.24.4 or newer**. Clone this repository, then run these commands from its root:
@@ -53,15 +63,15 @@ The local namespace is `test`, and the local worker starts with its own empty st
 
 | Repository | Responsibility | Dataspace route |
 | --- | --- | --- |
-| [Solid Dataspace Manager](https://github.com/hoelk-f/solid-dataspace-manager) | Login, profiles, access requests/decisions, Data Connection, Admin Area | `/` |
-| [Solid Data Manager](https://github.com/hoelk-f/solid-data-manager) | Pod files, folders, previews and sharing | `/solid-data-manager/`, Manager home `/` |
-| [Semantic Data Catalog](https://github.com/hoelk-f/semantic-data-catalog) | Pod-based DCAT datasets, series, API descriptions and discovery | `/catalog/`, `/web/catalog` |
-| [Urban Data Explorer](https://github.com/hoelk-f/urban-data-explorer) | Curated Wuppertal map layers and Python transformations | `/urban-data-explorer/`, `/web/urban-data-explorer` |
-| [Health App](https://github.com/hoelk-f/solid-health-app) | Personal health metrics and Google Fit import interface | `/solid-health-app/`, `/web/solid-health-app` |
-| [Health Questionnaire](https://github.com/hoelk-f/solid-health-questionnaire) | Questionnaire and private Pod persistence | `/solid-health-questionnaire/`, `/web/solid-health-questionnaire` |
-| [City Tours](https://github.com/hoelk-f/solid-city-tours) | Activities, routes and controlled data donations | `/city-tours/`, `/web/city-tours` |
-| [Data Connection Sync Worker](https://github.com/hoelk-f/solid-data-connection-sync-worker) | HTTP/REST, streams, provider imports, caches and public data queries | `/sync-worker/` |
-| [PLASMA integration](https://github.com/hoelk-f/plasma) | Semantic modeling, with separate workspace storage | `/plasma/modelings` |
+| [Solid Dataspace Manager](https://github.com/tmdt-buw/solid-dataspace-manager) | Login, profiles, access requests/decisions, Data Connection, Admin Area | `/` |
+| [Solid Data Manager](https://github.com/tmdt-buw/solid-data-manager) | Pod files, folders, previews and sharing | `/solid-data-manager/`, Manager home `/` |
+| [Semantic Data Catalog](https://github.com/tmdt-buw/semantic-data-catalog) | Pod-based DCAT datasets, series, API descriptions and discovery | `/catalog/`, `/web/catalog` |
+| [Urban Data Explorer](https://github.com/tmdt-buw/urban-data-explorer) | Curated Wuppertal map layers and Python transformations | `/urban-data-explorer/`, `/web/urban-data-explorer` |
+| [Health App](https://github.com/tmdt-buw/solid-health-app) | Personal health metrics and Google Fit import interface | `/solid-health-app/`, `/web/solid-health-app` |
+| [Health Questionnaire](https://github.com/tmdt-buw/solid-health-questionnaire) | Questionnaire and private Pod persistence | `/solid-health-questionnaire/`, `/web/solid-health-questionnaire` |
+| [City Tours](https://github.com/tmdt-buw/solid-city-tours) | Activities, routes and controlled data donations | `/city-tours/`, `/web/city-tours` |
+| [Data Connection Sync Worker](https://github.com/tmdt-buw/solid-data-connection-sync-worker) | HTTP/REST, streams, provider imports, caches and public data queries | `/sync-worker/` |
+| [PLASMA integration](https://github.com/tmdt-buw/plasma-dataspace) | Semantic modeling, with separate workspace storage | `/plasma/modelings` |
 
 Routes depend on the selected deployment configuration and image versions. Legacy `environmental-monitoring` routes and service/configuration identifiers remain for compatibility. [repos.yaml](repos.yaml) is the repository mapping used by the release tools.
 
@@ -71,15 +81,15 @@ Pod documents are authoritative. Public metadata/data caches and Fuseki are deri
 
 Add `--profile plasma`, `--profile search` or `--profile node-red` to the same Compose command before `up -d`. Enable the PLASMA/Node-RED navigation entries with `LOCAL_PLASMA_ENABLED=true` or `LOCAL_NODERED_ENABLED=true`. The local guide lists image requirements and configuration; the three `son1i/plasma-*` images use the tag specified by `LOCAL_PLASMA_TAG`, not a presumed `latest` tag.
 
-Semantic search indexes public DCAT metadata and linked semantic models in Fuseki. See the catalog's [semantic-search documentation](https://github.com/hoelk-f/semantic-data-catalog/blob/main/SEMANTIC_SEARCH.md). Public Pod data queries are a separate worker API, documented in [PUBLIC_DATA_API.md](https://github.com/hoelk-f/solid-data-connection-sync-worker/blob/main/PUBLIC_DATA_API.md). Neither service proxies private files to anonymous callers.
+Semantic search indexes public DCAT metadata and linked semantic models in Fuseki. See the catalog's [semantic-search documentation](https://github.com/tmdt-buw/semantic-data-catalog/blob/main/SEMANTIC_SEARCH.md). Public Pod data queries are a separate worker API, documented in [PUBLIC_DATA_API.md](https://github.com/tmdt-buw/solid-data-connection-sync-worker/blob/main/PUBLIC_DATA_API.md). Neither service proxies private files to anonymous callers.
 
 ## Server topology and profiles
 
 The managed deployment uses **one production stack** and **one live Test stack**. Stadt Wuppertal, DACE and TimberConnect are host-selected production profiles, not three separate copies of every app. Test 2 is retired; `test2` in old data or compatibility defaults is not an instruction to start another stack.
 
-- [config/profiles](https://github.com/hoelk-f/solid-dataspace/tree/main/config/profiles) defines branding, domains, registry selection, visible/enabled applications and administrators.
-- [config/apps.yaml](https://github.com/hoelk-f/solid-dataspace/blob/main/config/apps.yaml) defines the application catalog.
-- The Manager's Admin Area edits supported profile settings through authenticated API/controller services. Its [administration guide](https://github.com/hoelk-f/solid-dataspace-manager/blob/main/admin-service/README.md) explains roles, activation and rollback.
+- [config/profiles](config/profiles) defines branding, domains, registry selection, visible/enabled applications and administrators.
+- [config/apps.yaml](config/apps.yaml) defines the application catalog.
+- The Manager's Admin Area edits supported profile settings through authenticated API/controller services. Its [administration guide](https://github.com/tmdt-buw/solid-dataspace-manager/blob/main/admin-service/README.md) explains roles, activation and rollback.
 - Each environment has its own worker/state. Production profile domains route to their production stack; Test routes to its own stack. Node-RED and PLASMA workspaces remain separate where configured.
 - Server `docker-compose.prod.yml` and `docker-compose.test.yml` use operator-provisioned files, networks and secrets. They are not portable laptop quickstarts. The `server/` directory is excluded from releases.
 

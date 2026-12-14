@@ -1,0 +1,37 @@
+{
+  "services": {
+    "access-gateway": {
+      "image": "son1i/solid-dataspace-admin-api@sha256:3a1816e058d437c5dab8aa741204d4e3c38c0cbca3ccb7acc4eabfe5f3f7b4a5"
+    },
+    "caddy": {
+      "image": "caddy@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7"
+    },
+    "city-tours": {
+      "image": "son1i/city-tours@sha256:0f9a128e406d1cd098ecc799b0c85d754843a0e247a2b05c6209838205c3feac"
+    },
+    "environmental-monitoring": {
+      "image": "son1i/environmental-monitoring@sha256:248b090b3fe92aae334f8084d56dac0f4f9113169aa7444adf488bebc71f6a0a"
+    },
+    "local-init": {
+      "image": "node@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498"
+    },
+    "semantic-data-catalog-frontend": {
+      "image": "son1i/semantic-data-catalog-frontend@sha256:0b8c2613e194967085de2cb5f88a91b4e6b4d4c2e2339454bf32823445f9f860"
+    },
+    "solid-data-connection-sync-worker": {
+      "image": "son1i/solid-data-connection-sync-worker@sha256:957fe6418f52fd4e9d0074b1d2d170eaf027cc9be332f9775c5bfb1e920b475f"
+    },
+    "solid-data-manager": {
+      "image": "son1i/solid-data-manager@sha256:af40aac2115461584b97fc8497592a8a9505d779ac0cb643d949f4d1ed31e85e"
+    },
+    "solid-dataspace-manager": {
+      "image": "son1i/solid-dataspace-manager@sha256:fd628c3bb5552801837466c15b6963affcb90de48c35f6cad9a15b620ef67663"
+    },
+    "solid-health-app": {
+      "image": "son1i/solid-health-app@sha256:70d9cd07c1803c81b51d8a73c6bddd2a9bbfe9b7c2b78f4fa19e5f276a216d9b"
+    },
+    "solid-health-questionnaire": {
+      "image": "son1i/solid-health-questionnaire@sha256:930f2d5a77d499246ddc695bfe68b5f1ad03bc239413eaf62f543514e6bbf461"
+    }
+  }
+}
