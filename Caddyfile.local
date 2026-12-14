@@ -20,6 +20,9 @@
 	handle @participants {
 		reverse_proxy access-gateway:3012
 	}
+	handle /google-health/callback {
+		reverse_proxy solid-data-connection-sync-worker:8080
+	}
 	handle_path /sync-worker/* {
 		reverse_proxy solid-data-connection-sync-worker:8080
 	}

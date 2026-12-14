@@ -138,6 +138,17 @@ sie erhalten. Die Signaturprüfung und Solid-Anmeldung sind auch lokal aktiv.
 berechtigen, z.B. `["https://provider.example/alice/profile/card#me"]`.
 Die Server-Admin-Area samt Deployment-Controller ist nicht Teil dieses lokalen Modus.
 
+### Google Health mit dem lokalen Worker testen
+
+Setze für diesen Test in `.env.local` den Wert `LOCAL_HTTP_PORT=8088` und öffne den
+Dataspace unter `http://localhost:8088`. Registriere beim eigenen Google-OAuth-Client
+die Rücksprungadresse `http://localhost:8088/google-health/callback`. Trage dieselbe
+Adresse als `GOOGLE_HEALTH_REDIRECT_URI` ein, ergänze `GOOGLE_HEALTH_CLIENT_ID` und
+`GOOGLE_HEALTH_CLIENT_SECRET` und setze `GOOGLE_HEALTH_MANAGED_ENABLED=true`.
+Starte den lokalen Stack anschließend erneut mit dem oben gezeigten Compose-Befehl.
+Der Callback läuft über denselben lokalen Gateway-Port. Ein Import benötigt weiterhin
+die Zustimmung des angemeldeten Testkontos und dessen Zugriffsrechte am Ziel-Pod.
+
 ## PLASMA und weitere Dienste zuschalten
 
 Für PLASMA sind weder ein zusätzlicher Quellcode-Checkout noch Java-Builds nötig.

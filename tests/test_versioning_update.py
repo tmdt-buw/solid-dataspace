@@ -152,6 +152,31 @@ class ReleaseHistoryTests(unittest.TestCase):
         self.commit("add named file")
         self.assertEqual(self.changes()["files"], [name])
 
+    @unittest.skipUnless(os.environ.get("PWSH") or shutil.which("pwsh"), "PowerShell required")
+    def test_worktree_paths_round_trip_through_powershell(self):
+        names = ["Routenübersicht.csv", " Daten mit Leerzeichen.csv"]
+        if os.name != "nt":
+            names.append('Messung "früh"\nund spät.csv')
+        for name in names:
+            (self.repo / name).write_text("before", encoding="utf-8")
+        self.commit("add names")
+        for name in names:
+            (self.repo / name).write_text("after", encoding="utf-8")
+        fresh = "Zusätzliche Datei.csv"
+        (self.repo / fresh).write_text("new", encoding="utf-8")
+        source = SCRIPT.read_text(encoding="utf-8")
+        functions = source[source.index("function Assert-LastExitCode"):source.index("function Get-RepoPaths")]
+        functions += source[source.index("function Invoke-ReleasePython"):source.index("function Get-RepoHeadCommit")]
+        helper = self.sandbox / "list-paths.ps1"
+        helper.write_text(functions + "\n$s = Get-RepoChangeSnapshot $args[0]\n"
+                          "ConvertTo-Json -InputObject $s -Compress", encoding="utf-8-sig")
+        proc = subprocess.run([os.environ.get("PWSH") or shutil.which("pwsh"),
+                               "-NoProfile", "-File", str(helper), str(self.repo)],
+                              text=True, encoding="utf-8", capture_output=True, check=True)
+        result = json.loads(proc.stdout)
+        self.assertEqual(set(result["TrackedFiles"]), {str(self.repo / n) for n in names})
+        self.assertEqual(result["UntrackedFiles"], [str(self.repo / fresh)])
+
     def test_inspection_does_not_change_files_index_or_refs(self):
         self.change_ui()
         def snapshot():

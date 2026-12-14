@@ -12,7 +12,7 @@ services:
     network_mode: none
 
   access-gateway:
-    image: ${LOCAL_GATEWAY_IMAGE:-son1i/solid-dataspace-admin-api:0.4.17}
+    image: ${LOCAL_GATEWAY_IMAGE:-son1i/solid-dataspace-admin-api@sha256:3a1816e058d437c5dab8aa741204d4e3c38c0cbca3ccb7acc4eabfe5f3f7b4a5}
     command: [node, /app/local.mjs]
     restart: unless-stopped
     environment:
@@ -80,6 +80,10 @@ services:
       WORKER_OIDC_ISSUER: ${LOCAL_ISSUER:-https://solid-community-server.tmdt.info}
       WORKER_CLIENT_ID: ${SOLID_SYNC_WORKER_CLIENT_ID:-}
       WORKER_CLIENT_SECRET: ${SOLID_SYNC_WORKER_CLIENT_SECRET:-}
+      GOOGLE_HEALTH_MANAGED_ENABLED: ${GOOGLE_HEALTH_MANAGED_ENABLED:-false}
+      GOOGLE_HEALTH_CLIENT_ID: ${GOOGLE_HEALTH_CLIENT_ID:-}
+      GOOGLE_HEALTH_CLIENT_SECRET: ${GOOGLE_HEALTH_CLIENT_SECRET:-}
+      GOOGLE_HEALTH_REDIRECT_URI: ${GOOGLE_HEALTH_REDIRECT_URI:-}
       WORKER_SYNC_TICK_SECONDS: ${LOCAL_SYNC_TICK_SECONDS:-600}
       PUBLIC_CACHE_ENABLED: ${LOCAL_PUBLIC_CACHE_ENABLED:-false}
       PUBLIC_CACHE_REGISTRIES_JSON: ${LOCAL_REGISTRIES_JSON:-[]}

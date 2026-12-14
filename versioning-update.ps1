@@ -49,6 +49,39 @@ function Get-NormalizedPath([string]$Path) {
   ).ToLowerInvariant()
 }
 
+function Invoke-ReleasePython {
+  param([string]$Source, [string[]]$Parameters)
+  $runtime = Get-Command python3 -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+  if (-not $runtime) { $runtime = Get-Command python -CommandType Application -ErrorAction Stop }
+  $Source | & $runtime.Source - @Parameters
+  Assert-LastExitCode "Executing release helper"
+}
+
+function Read-GitChangePaths([string]$RepoPath, [string]$BuildRoot) {
+  # Git emits exact file names separated by NUL. Encode only the transfer to
+  # PowerShell as ASCII JSON, including on Windows consoles with a legacy codec.
+  $reader = @'
+import json
+import os
+import subprocess
+import sys
+
+repo, *roots = sys.argv[1:]
+def paths(args):
+    raw = subprocess.check_output(["git", "-c", "safe.directory=" + repo, "-C", repo, *args])
+    return [os.fsdecode(name) for name in raw.split(b"\0") if name]
+
+tracked = paths(["diff", "-z", "--name-only", "--no-renames", "HEAD", "--", *roots])
+untracked = [] if roots else paths(["ls-files", "-z", "--others", "--exclude-standard"])
+print(json.dumps({"tracked": tracked, "untracked": untracked}, ensure_ascii=True))
+'@
+  $parameters = @($RepoPath)
+  if ($BuildRoot) { $parameters += $BuildRoot }
+  $json = Invoke-ReleasePython -Source $reader -Parameters $parameters
+  Assert-LastExitCode "Reading changed paths for $RepoPath"
+  return ConvertFrom-Json -InputObject $json
+}
+
 function Get-RepoChangeSnapshot([string]$RepoPath) {
   $trackedFiles = New-Object System.Collections.Generic.HashSet[string]([System.StringComparer]::OrdinalIgnoreCase)
   $untrackedFiles = New-Object System.Collections.Generic.HashSet[string]([System.StringComparer]::OrdinalIgnoreCase)
@@ -56,19 +89,16 @@ function Get-RepoChangeSnapshot([string]$RepoPath) {
   try {
     # --no-renames deliberately returns both sides of a rename. That lets the
     # later path-scoped git add stage the deletion and the addition explicitly.
-    $tracked = @(
-      git -c "safe.directory=$RepoPath" -c core.safecrlf=false diff --name-only --no-renames HEAD --
-    )
-    Assert-LastExitCode "Reading tracked changes for $RepoPath"
-    $untracked = @(git -c "safe.directory=$RepoPath" ls-files --others --exclude-standard)
-    Assert-LastExitCode "Reading untracked changes for $RepoPath"
+    $paths = Read-GitChangePaths $RepoPath
+    $tracked = $paths.tracked
+    $untracked = $paths.untracked
 
     foreach ($relativePath in @($tracked)) {
-      if ([string]::IsNullOrWhiteSpace($relativePath)) { continue }
+      if ([string]::IsNullOrEmpty($relativePath)) { continue }
       [void]$trackedFiles.Add([System.IO.Path]::GetFullPath((Join-Path $RepoPath $relativePath)))
     }
     foreach ($relativePath in @($untracked)) {
-      if ([string]::IsNullOrWhiteSpace($relativePath)) { continue }
+      if ([string]::IsNullOrEmpty($relativePath)) { continue }
       [void]$untrackedFiles.Add([System.IO.Path]::GetFullPath((Join-Path $RepoPath $relativePath)))
     }
   } finally {
@@ -1238,7 +1268,7 @@ for repo_path, pkg_path, _ in targets:
         set_exported_version(version_js, "appVersion", new_version, "Catalog version module")
     if pkg_path.name == "package.json" and pkg_path.parent.name == "environmental-monitoring":
         version_ts = pkg_path.parent / "src" / "version.ts"
-        set_exported_version(version_ts, "appVersion", new_version, "Environmental Monitoring version module")
+        set_exported_version(version_ts, "appVersion", new_version, "Urban Data Explorer version module")
         external_links = root / ".." / "solid-dataspace-manager" / "src" / "externalLinks.js"
         require_tracked_file(manager_path, external_links, "Manager external links module")
         content = external_links.read_text(encoding="utf-8")
@@ -1246,7 +1276,7 @@ for repo_path, pkg_path, _ in targets:
             content,
             r'(slug:\s*"(?:environmental-monitoring|urban-data-explorer)",[\s\S]*?version:\s*")[^"]+(")',
             rf'\g<1>{new_version}\2',
-            "Environmental Monitoring external-link version",
+            "Urban Data Explorer external-link version",
         )
         write_required_text(external_links, content, "Manager external links module")
     if pkg_path.name == "package.json" and pkg_path.parent.name == "solid-health-app":
@@ -1445,7 +1475,7 @@ print(
   try {
     $env:DIRTY_JSON = ConvertTo-Json -InputObject @($dirtyRepos) -Compress
     $env:APPLY_CHANGES = if ($ApplyChanges) { "true" } else { "false" }
-    $result = $script | python -
+    $result = Invoke-ReleasePython -Source $script
     Assert-LastExitCode "Updating package versions"
   } finally {
     $env:DIRTY_JSON = $previousDirtyJson
@@ -1624,10 +1654,7 @@ function Get-TrackedBuildChanges(
 ) {
   Push-Location $RepoPath
   try {
-    $relativePaths = @(
-      git -c "safe.directory=$RepoPath" -c core.safecrlf=false diff --name-only --no-renames HEAD -- $RelativeBuildRoot
-    )
-    Assert-LastExitCode "Reading build outputs for $RepoPath"
+    $relativePaths = (Read-GitChangePaths $RepoPath $RelativeBuildRoot).tracked
     return @(
       $relativePaths |
         Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |

@@ -1,6 +1,7 @@
 """Check local deployment isolation without starting services or reading .env."""
 from pathlib import Path
 import json
+import os
 import subprocess
 
 root = Path(__file__).resolve().parents[1]
@@ -11,6 +12,18 @@ for development in [False, True]:
     config = json.loads(result.stdout)
     services = config['services']
     worker = services['solid-data-connection-sync-worker']
+    google_values = {'GOOGLE_HEALTH_MANAGED_ENABLED': 'true', 'GOOGLE_HEALTH_CLIENT_ID': 'example-id',
+                     'GOOGLE_HEALTH_CLIENT_SECRET': 'example-secret',
+                     'GOOGLE_HEALTH_REDIRECT_URI': 'http://localhost:8088/google-health/callback'}
+    assert worker['environment']['GOOGLE_HEALTH_MANAGED_ENABLED'] == 'false'
+    configured = subprocess.run(command + ['config', '--format', 'json'], cwd=root,
+                                env={**os.environ, **google_values, 'LOCAL_HTTP_PORT': '8088'},
+                                capture_output=True, text=True, check=True)
+    enabled = json.loads(configured.stdout)['services']
+    assert all(enabled['solid-data-connection-sync-worker']['environment'][k] == v for k,v in google_values.items())
+    assert enabled['caddy']['ports'][0]['published'] == '8088'
+    assert all('GOOGLE_HEALTH_CLIENT_SECRET' not in service.get('environment', {})
+               for name, service in enabled.items() if name != 'solid-data-connection-sync-worker')
     assert config['name'] == 'solid-dataspace-local'
     assert config['networks']['solid-dataspace']['name'] == 'solid-dataspace-local_solid-dataspace'
     assert services['caddy']['ports'][0]['host_ip'] == '127.0.0.1'
